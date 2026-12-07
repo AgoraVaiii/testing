@@ -22,6 +22,4 @@ public record BookingSubmission(
     String emergencyMobile,
     String serviceType,
     String concern,
-    String details
-) {}
-
+    String details) {}

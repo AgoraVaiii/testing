@@ -18,29 +18,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/staff/accounts")
 public class StaffAccountController {
-    private final StaffAccountService service;
+  private final StaffAccountService service;
 
-    public StaffAccountController(StaffAccountService service) { this.service = service; }
+  public StaffAccountController(StaffAccountService service) {
+    this.service = service;
+  }
 
-    public record CreateAccountRequest(String displayName, String username, String role) {}
+  public record CreateAccountRequest(String displayName, String username, String role) {}
 
-    @GetMapping
-    public List<Map<String, Object>> list() { return service.list(); }
+  @GetMapping
+  public List<Map<String, Object>> list() {
+    return service.list();
+  }
 
-    @PostMapping
-    public ResponseEntity<?> create(@AuthenticationPrincipal StaffPrincipal actor,
-                                    @RequestBody(required = false) CreateAccountRequest body) {
-        CreateAccountRequest input = body == null ? new CreateAccountRequest(null, null, null) : body;
-        return toResponse(service.create(actor, input.displayName(), input.username(), input.role()));
-    }
+  @PostMapping
+  public ResponseEntity<?> create(
+      @AuthenticationPrincipal StaffPrincipal actor,
+      @RequestBody(required = false) CreateAccountRequest body) {
+    CreateAccountRequest input = body == null ? new CreateAccountRequest(null, null, null) : body;
+    return toResponse(service.create(actor, input.displayName(), input.username(), input.role()));
+  }
 
-    @PostMapping("/{username}/reset-password")
-    public ResponseEntity<?> resetPassword(@AuthenticationPrincipal StaffPrincipal actor, @PathVariable String username) {
-        return toResponse(service.resetPassword(actor, username));
-    }
+  @PostMapping("/{username}/reset-password")
+  public ResponseEntity<?> resetPassword(
+      @AuthenticationPrincipal StaffPrincipal actor, @PathVariable String username) {
+    return toResponse(service.resetPassword(actor, username));
+  }
 
-    @DeleteMapping("/{username}")
-    public ResponseEntity<?> deactivate(@AuthenticationPrincipal StaffPrincipal actor, @PathVariable String username) {
-        return toResponse(service.deactivate(actor, username));
-    }
+  @DeleteMapping("/{username}")
+  public ResponseEntity<?> deactivate(
+      @AuthenticationPrincipal StaffPrincipal actor, @PathVariable String username) {
+    return toResponse(service.deactivate(actor, username));
+  }
 }

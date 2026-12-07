@@ -7,6 +7,4 @@ public record BookingResult(
     String serviceType,
     String concern,
     String status,
-    String submittedAt
-) {}
-
+    String submittedAt) {}

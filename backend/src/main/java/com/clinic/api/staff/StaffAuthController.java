@@ -14,38 +14,43 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/staff/auth")
 public class StaffAuthController {
-    private final StaffAuthService service;
+  private final StaffAuthService service;
 
-    public StaffAuthController(StaffAuthService service) { this.service = service; }
+  public StaffAuthController(StaffAuthService service) {
+    this.service = service;
+  }
 
-    public record LoginRequest(String username, String password) {}
-    public record ChangePasswordRequest(String currentPassword, String newPassword) {}
+  public record LoginRequest(String username, String password) {}
 
-    @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody(required = false) LoginRequest body) {
-        LoginRequest input = body == null ? new LoginRequest(null, null) : body;
-        return toResponse(service.login(input.username(), input.password()));
-    }
+  public record ChangePasswordRequest(String currentPassword, String newPassword) {}
 
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@AuthenticationPrincipal StaffPrincipal principal) {
-        service.logout(principal);
-        return ResponseEntity.noContent().build();
-    }
+  @PostMapping("/login")
+  public ResponseEntity<?> login(@RequestBody(required = false) LoginRequest body) {
+    LoginRequest input = body == null ? new LoginRequest(null, null) : body;
+    return toResponse(service.login(input.username(), input.password()));
+  }
 
-    @GetMapping("/me")
-    public Map<String, Object> me(@AuthenticationPrincipal StaffPrincipal principal) {
-        return principal.toUserView();
-    }
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout(@AuthenticationPrincipal StaffPrincipal principal) {
+    service.logout(principal);
+    return ResponseEntity.noContent().build();
+  }
 
-    @PostMapping("/change-password")
-    public ResponseEntity<?> changePassword(@AuthenticationPrincipal StaffPrincipal principal,
-                                            @RequestBody(required = false) ChangePasswordRequest body) {
-        ChangePasswordRequest input = body == null ? new ChangePasswordRequest(null, null) : body;
-        return toResponse(service.changePassword(principal, input.currentPassword(), input.newPassword()));
-    }
+  @GetMapping("/me")
+  public Map<String, Object> me(@AuthenticationPrincipal StaffPrincipal principal) {
+    return principal.toUserView();
+  }
 
-    static ResponseEntity<?> toResponse(ServiceResult<?> result) {
-        return ResponseEntity.status(result.status()).body(result.body());
-    }
+  @PostMapping("/change-password")
+  public ResponseEntity<?> changePassword(
+      @AuthenticationPrincipal StaffPrincipal principal,
+      @RequestBody(required = false) ChangePasswordRequest body) {
+    ChangePasswordRequest input = body == null ? new ChangePasswordRequest(null, null) : body;
+    return toResponse(
+        service.changePassword(principal, input.currentPassword(), input.newPassword()));
+  }
+
+  static ResponseEntity<?> toResponse(ServiceResult<?> result) {
+    return ResponseEntity.status(result.status()).body(result.body());
+  }
 }

@@ -4,8 +4,6 @@ import org.junit.jupiter.api.Test;
 
 class ClinicApiApplicationTests extends IntegrationTestSupport {
 
-	@Test
-	void contextLoads() {
-	}
-
+  @Test
+  void contextLoads() {}
 }

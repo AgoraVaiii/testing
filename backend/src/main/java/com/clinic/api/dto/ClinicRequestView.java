@@ -18,6 +18,4 @@ public record ClinicRequestView(
     String details,
     String submittedAt,
     String remarks,
-    Map<String, String> preConsultation
-) {}
-
+    Map<String, String> preConsultation) {}

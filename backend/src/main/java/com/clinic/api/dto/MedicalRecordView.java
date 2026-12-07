@@ -1,7 +1,5 @@
 package com.clinic.api.dto;
 
-import java.math.BigDecimal;
-
 /** API view of a persisted clinic visit. */
 public record MedicalRecordView(
     String id,
@@ -16,6 +14,4 @@ public record MedicalRecordView(
     String height,
     String weight,
     String purpose,
-    String service
-) {}
-
+    String service) {}

@@ -2,27 +2,26 @@ package com.clinic.api.service;
 
 import com.clinic.api.dto.*;
 import com.clinic.api.repository.ClinicRepository;
-import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-
+import org.springframework.stereotype.Service;
 
 /** Returns clinic visit records persisted in the database. */
 @Service
 public class MedicalRecordService {
-    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
+  private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final ClinicRepository repository;
+  private final ClinicRepository repository;
 
-    public MedicalRecordService(ClinicRepository repository) {
-        this.repository = repository;
-    }
-    public List<MedicalRecordView> getMedicalRecords() {
-        return repository.query(
-            """
+  public MedicalRecordService(ClinicRepository repository) {
+    this.repository = repository;
+  }
+
+  public List<MedicalRecordView> getMedicalRecords() {
+    return repository.query(
+        """
             SELECT cv.id::text AS id,
                    p.identifier AS student_id,
                    p.full_name AS name,
@@ -45,7 +44,8 @@ public class MedicalRecordService {
             ORDER BY cv.started_at DESC, cv.id
             LIMIT 2000
             """,
-            (rs, rowNum) -> new MedicalRecordView(
+        (rs, rowNum) ->
+            new MedicalRecordView(
                 rs.getString("id"),
                 rs.getString("student_id"),
                 rs.getString("name"),
@@ -58,16 +58,6 @@ public class MedicalRecordService {
                 rs.getString("height"),
                 rs.getString("weight"),
                 rs.getString("purpose"),
-                rs.getString("service")
-            )
-        );
-    }
+                rs.getString("service")));
+  }
 }
-
-
-
-
-
-
-
-
