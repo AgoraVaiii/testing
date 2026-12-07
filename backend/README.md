@@ -54,7 +54,7 @@ $env:ADMIN_INITIAL_PASSWORD = [System.Net.NetworkCredential]::new("", $secureAdm
 
 - `POST /api/staff/auth/login` returns a random bearer token that expires after 12 hours. Only its SHA-256 hash is stored in `staff_sessions`.
 - The frontend sends `Authorization: Bearer <token>` on every staff request. Cookies are not used.
-- Administrators create accounts and reset passwords. Each action returns a random temporary password once. The staff member must change it before they can do anything except change the password or log out.
+- Administrators create accounts and reset passwords. Both set the default password `123456789` for every role (`StaffSecrets.DEFAULT_STAFF_PASSWORD`). The staff member must change it before they can do anything except change the password or log out.
 - Deleting an account deactivates it (`active = false`). The row stays so visit and audit history keep their links.
 - After 5 failed sign-ins for a username within 15 minutes, that username is locked for 15 minutes. This limit is kept in memory per API instance.
 

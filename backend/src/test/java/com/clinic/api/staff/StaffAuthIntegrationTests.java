@@ -198,7 +198,7 @@ class StaffAuthIntegrationTests extends IntegrationTestSupport {
         String admin = adminToken();
         String[] account = createAccount(admin, "DENTIST");
         String temporaryPassword = account[1];
-        assertThat(temporaryPassword).hasSizeGreaterThanOrEqualTo(12).isNotEqualTo("123456");
+        assertThat(temporaryPassword).isEqualTo(StaffSecrets.DEFAULT_STAFF_PASSWORD).isEqualTo("123456789");
 
         String hash = jdbc.queryForObject("SELECT password_hash FROM staff_users WHERE username = ?", String.class, account[0]);
         assertThat(hash).matches("^\\$2[aby]\\$\\d{2}\\$.{53}$").doesNotContain(temporaryPassword);
@@ -232,18 +232,19 @@ class StaffAuthIntegrationTests extends IntegrationTestSupport {
     }
 
     @Test
-    void resetPasswordReturnsNewTemporaryPasswordAndRevokesSessions() throws Exception {
+    void resetPasswordRestoresDefaultPasswordAndRevokesSessions() throws Exception {
         String admin = adminToken();
         String[] account = createAccount(admin, "DOCTOR");
         String userToken = token(login(account[0], account[1]));
+        assertThat(changePassword(userToken, account[1], "Doctor-Own-Pass1").getResponse().getStatus()).isEqualTo(200);
 
         MvcResult reset = mvc.perform(withToken(post("/api/staff/accounts/" + account[0] + "/reset-password"), admin)).andReturn();
         assertThat(reset.getResponse().getStatus()).isEqualTo(200);
-        String newTemporary = JsonPath.read(body(reset), "$.temporaryPassword");
-        assertThat(newTemporary).isNotEqualTo(account[1]);
+        String defaultPassword = JsonPath.read(body(reset), "$.defaultPassword");
+        assertThat(defaultPassword).isEqualTo("123456789");
         assertThat(getWithToken("/api/staff/auth/me", userToken).getResponse().getStatus()).isEqualTo(401);
-        assertThat(login(account[0], account[1]).getResponse().getStatus()).isEqualTo(401);
-        MvcResult relogin = login(account[0], newTemporary);
+        assertThat(login(account[0], "Doctor-Own-Pass1").getResponse().getStatus()).isEqualTo(401);
+        MvcResult relogin = login(account[0], defaultPassword);
         assertThat((Boolean) JsonPath.read(body(relogin), "$.user.mustChangePassword")).isTrue();
         assertThat(jdbc.queryForObject("""
             SELECT count(*) FROM audit_logs a JOIN staff_users u ON u.id = a.entity_id

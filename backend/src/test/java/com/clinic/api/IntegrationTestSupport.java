@@ -51,13 +51,13 @@ public abstract class IntegrationTestSupport {
             .content(json("username", username, "password", password))).andReturn();
     }
 
-    /** Creates an account as admin and returns {username, temporaryPassword}. */
+    /** Creates an account as admin and returns {username, defaultPassword}. */
     protected String[] createAccount(String adminToken, String role) throws Exception {
         String username = role.toLowerCase() + "." + UUID.randomUUID().toString().substring(0, 8);
         MvcResult result = mvc.perform(withToken(post("/api/staff/accounts"), adminToken).contentType(MediaType.APPLICATION_JSON)
             .content(json("displayName", "Test " + role, "username", username, "role", role))).andReturn();
         if (result.getResponse().getStatus() != 201) throw new AssertionError("create failed: " + body(result));
-        return new String[] { username, JsonPath.read(body(result), "$.temporaryPassword") };
+        return new String[] { username, JsonPath.read(body(result), "$.defaultPassword") };
     }
 
     /** Creates an account, signs in with the temporary password, changes it, and returns a fully usable token. */

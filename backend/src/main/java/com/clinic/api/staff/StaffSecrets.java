@@ -7,13 +7,15 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** Random session tokens, token hashing, and temporary passwords. */
+/** Random session tokens, token hashing, and the default staff password. */
 final class StaffSecrets {
     private static final SecureRandom RANDOM = new SecureRandom();
-    /** Letters and digits without look-alikes (0/O, 1/l/I) so staff can type the password reliably. */
-    private static final String TEMP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
     private static final int TOKEN_BYTES = 32;
-    private static final int TEMP_PASSWORD_LENGTH = 14;
+    /**
+     * Password given to every new or reset staff account, whatever the role. The account is flagged
+     * must_change_password, so the staff member must replace it at first sign-in.
+     */
+    static final String DEFAULT_STAFF_PASSWORD = "123456789";
     /** BCrypt only uses the first 72 bytes; Spring Security rejects longer inputs. */
     static final int MAX_PASSWORD_BYTES = 72;
     static final int MIN_PASSWORD_LENGTH = 8;
@@ -35,12 +37,6 @@ final class StaffSecrets {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }
-    }
-
-    static String newTemporaryPassword() {
-        StringBuilder password = new StringBuilder(TEMP_PASSWORD_LENGTH);
-        for (int i = 0; i < TEMP_PASSWORD_LENGTH; i++) password.append(TEMP_ALPHABET.charAt(RANDOM.nextInt(TEMP_ALPHABET.length())));
-        return password.toString();
     }
 
     static boolean fitsBcrypt(String password) {

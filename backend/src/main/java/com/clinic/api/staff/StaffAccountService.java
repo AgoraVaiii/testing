@@ -56,13 +56,12 @@ public class StaffAccountService {
         if (!CREATABLE_ROLES.contains(role)) return error(400, "Select a valid staff role: clinician, doctor, or dentist.");
         if (usernameTaken(username)) return error(409, "This username is already in use.");
 
-        String temporaryPassword = StaffSecrets.newTemporaryPassword();
         UUID id;
         try {
             id = repository.queryForObject("""
                 INSERT INTO staff_users(username, display_name, password_hash, role, active, must_change_password)
                 VALUES (?, ?, ?, ?, TRUE, TRUE) RETURNING id
-                """, UUID.class, username, displayName, passwordEncoder.encode(temporaryPassword), role);
+                """, UUID.class, username, displayName, passwordEncoder.encode(StaffSecrets.DEFAULT_STAFF_PASSWORD), role);
         } catch (DuplicateKeyException e) {
             // A concurrent create won the race; PostgreSQL has aborted this transaction.
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
@@ -72,7 +71,7 @@ public class StaffAccountService {
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("account", findById(id).orElseThrow().toView());
-        body.put("temporaryPassword", temporaryPassword);
+        body.put("defaultPassword", StaffSecrets.DEFAULT_STAFF_PASSWORD);
         return ServiceResult.created(body);
     }
 
@@ -82,15 +81,14 @@ public class StaffAccountService {
         if (found.isEmpty()) return error(404, "Active staff account not found.");
         Account account = found.get();
 
-        String temporaryPassword = StaffSecrets.newTemporaryPassword();
         repository.update("UPDATE staff_users SET password_hash = ?, must_change_password = TRUE, updated_at = now() WHERE id = ?",
-            passwordEncoder.encode(temporaryPassword), account.id());
+            passwordEncoder.encode(StaffSecrets.DEFAULT_STAFF_PASSWORD), account.id());
         revokeSessions(account.id());
         audit.record(actor.id(), "STAFF_PASSWORD_RESET", account.id(), "Password reset for " + account.username() + " by " + actor.username());
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", account.username());
-        body.put("temporaryPassword", temporaryPassword);
+        body.put("defaultPassword", StaffSecrets.DEFAULT_STAFF_PASSWORD);
         return ServiceResult.ok(body);
     }
 
