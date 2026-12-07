@@ -2,6 +2,8 @@ package com.clinic.api.service;
 
 import com.clinic.api.dto.*;
 import com.clinic.api.repository.ClinicRepository;
+import com.clinic.api.staff.StaffPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -239,7 +241,13 @@ public class ClinicWorkflowService {
     }
 
     private void audit(String action, UUID id, String summary) {
-        repository.update("INSERT INTO audit_logs(action, entity_type, entity_id, summary) VALUES (?, 'CLINIC_WORKFLOW', ?, ?)", action, id, summary);
+        repository.update("INSERT INTO audit_logs(actor_id, action, entity_type, entity_id, summary) VALUES (?, ?, 'CLINIC_WORKFLOW', ?, ?)",
+            currentStaffId(), action, id, summary);
+    }
+    /** The signed-in staff member performing the action, or null outside an authenticated request. */
+    private static UUID currentStaffId() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof StaffPrincipal staff ? staff.id() : null;
     }
     private static BigDecimal decimal(String raw) { Matcher m = NUMBER.matcher(clean(raw)); return m.find() ? new BigDecimal(m.group()) : null; }
     private static Integer integer(String raw) { BigDecimal value = decimal(raw); return value == null ? null : value.intValue(); }

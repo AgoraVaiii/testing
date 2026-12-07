@@ -131,7 +131,7 @@ public class ClinicStateService {
     private List<Map<String, Object>> loadVisits() {
         return repository.query("""
             SELECT cv.id::text id, p.identifier, p.full_name, p.course, p.year_level,
-                   cr.service_type, cr.concern, cr.tracking_code, cv.status, cv.routed_to,
+                   p.visitor_type, p.department, p.guest_relation, cr.service_type, cr.concern, cr.tracking_code, cv.status, cv.routed_to,
                    cv.systolic_bp, cv.diastolic_bp, cv.pulse_rate, cv.respiratory_rate,
                    cv.temperature_c, cv.height_cm, cv.weight_kg, cv.symptoms, cv.diagnosis,
                    cv.treatment, cv.clinical_notes, cv.started_at AT TIME ZONE 'Asia/Manila' local_start
@@ -148,6 +148,9 @@ public class ClinicStateService {
                 record.put("name", rs.getString("full_name"));
                 record.put("course", value(rs.getString("course")));
                 record.put("year", value(rs.getString("year_level")));
+                record.put("visitorType", titleCase(rs.getString("visitor_type")));
+                record.put("department", value(rs.getString("department")));
+                record.put("guestRelation", value(rs.getString("guest_relation")));
                 record.put("date", started.toLocalDate().toString());
                 record.put("time", started.toLocalTime().toString().substring(0, 5));
                 record.put("bp", bp); record.put("pr", value(rs.getString("pulse_rate")));
