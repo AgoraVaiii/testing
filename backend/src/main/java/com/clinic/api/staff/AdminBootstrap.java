@@ -75,12 +75,11 @@ class AdminBootstrap implements ApplicationRunner {
     }
 
     UUID id =
-        repository.queryForObject(
+        repository.insertReturning(
             """
             INSERT INTO staff_users(username, display_name, password_hash, role, active, must_change_password)
-            VALUES (?, 'Administrator', ?, 'ADMIN', TRUE, TRUE) RETURNING id
+            VALUES (?, 'Administrator', ?, 'ADMIN', TRUE, TRUE)
             """,
-            UUID.class,
             username,
             passwordEncoder.encode(initialPassword));
     audit.record(

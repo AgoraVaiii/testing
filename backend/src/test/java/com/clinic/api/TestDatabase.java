@@ -1,41 +1,19 @@
 package com.clinic.api;
 
-import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-
-/**
- * One embedded PostgreSQL server per JVM for tests and the local dev server. Never touches
- * Supabase.
- */
+/** PostgreSQL-mode in-process database for tests and local development. Never touches Supabase. */
 public final class TestDatabase {
-  private static EmbeddedPostgres postgres;
+  private static final String JDBC_URL =
+      "jdbc:h2:mem:clinic;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"
+          + ";INIT=CREATE DOMAIN IF NOT EXISTS TIMESTAMPTZ AS TIMESTAMP WITH TIME ZONE"
+          + "\\;CREATE DOMAIN IF NOT EXISTS JSONB AS VARCHAR";
 
   private TestDatabase() {}
 
-  public static synchronized String jdbcUrl(int port) {
-    if (postgres == null) {
-      try {
-        EmbeddedPostgres.Builder builder = EmbeddedPostgres.builder();
-        if (port > 0) builder.setPort(port);
-        postgres = builder.start();
-      } catch (IOException e) {
-        throw new UncheckedIOException("Could not start embedded PostgreSQL", e);
-      }
-      Runtime.getRuntime()
-          .addShutdownHook(
-              new Thread(
-                  () -> {
-                    try {
-                      postgres.close();
-                    } catch (IOException ignored) {
-                    }
-                  }));
-    }
-    return postgres.getJdbcUrl("postgres", "postgres");
+  public static String jdbcUrl(int port) {
+    return JDBC_URL;
   }
 
   public static String jdbcUrl() {
-    return jdbcUrl(0);
+    return JDBC_URL;
   }
 }

@@ -79,12 +79,11 @@ public class StaffAccountService {
     UUID id;
     try {
       id =
-          repository.queryForObject(
+          repository.insertReturning(
               """
                 INSERT INTO staff_users(username, display_name, password_hash, role, active, must_change_password)
-                VALUES (?, ?, ?, ?, TRUE, TRUE) RETURNING id
+                VALUES (?, ?, ?, ?, TRUE, TRUE)
                 """,
-              UUID.class,
               username,
               displayName,
               passwordEncoder.encode(StaffSecrets.DEFAULT_STAFF_PASSWORD),

@@ -95,7 +95,7 @@ public class ClinicStateService {
     List<Map<String, Object>> items =
         repository.query(
             """
-            SELECT cr.id::text id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier,
+            SELECT cr.id::text id, p.id::text patient_id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier,
                    p.course, p.year_level, p.department, p.guest_relation, cr.service_type,
                    cr.concern, cr.details, cr.submitted_at, cr.decision_reason, a.remarks
             FROM consultation_requests cr JOIN patients p ON p.id=cr.patient_id
@@ -108,14 +108,14 @@ public class ClinicStateService {
             (rs, row) -> {
               Map<String, Object> item = new LinkedHashMap<>();
               item.put("id", rs.getString("id"));
+              item.put("patientId", rs.getString("patient_id"));
+              item.put("identifier", rs.getString("identifier"));
               item.put("externalRequestId", rs.getString("tracking_code"));
               item.put("visitorType", titleCase(rs.getString("visitor_type")));
               item.put("name", rs.getString("full_name"));
               item.put(
                   "studentId",
-                  rs.getString("identifier") == null
-                      ? rs.getString("tracking_code")
-                      : rs.getString("identifier"));
+                  rs.getString("identifier"));
               item.put("course", value(rs.getString("course")));
               item.put("year", value(rs.getString("year_level")));
               item.put("department", value(rs.getString("department")));
@@ -159,7 +159,7 @@ public class ClinicStateService {
   private List<Map<String, Object>> loadVisits() {
     return repository.query(
         """
-            SELECT cv.id::text id, p.identifier, p.full_name, p.course, p.year_level,
+            SELECT cv.id::text id, p.id::text patient_id, p.identifier, p.full_name, p.course, p.year_level,
                    p.visitor_type, p.department, p.guest_relation, cr.service_type, cr.concern, cr.tracking_code, cv.status, cv.routed_to,
                    cv.systolic_bp, cv.diastolic_bp, cv.pulse_rate, cv.respiratory_rate,
                    cv.temperature_c, cv.height_cm, cv.weight_kg, cv.symptoms, cv.diagnosis,
@@ -179,6 +179,8 @@ public class ClinicStateService {
           record.put("id", id);
           record.put("visitId", id);
           record.put("recordId", id);
+          record.put("patientId", rs.getString("patient_id"));
+          record.put("identifier", rs.getString("identifier"));
           record.put("studentId", value(rs.getString("identifier")));
           record.put("name", rs.getString("full_name"));
           record.put("course", value(rs.getString("course")));
@@ -222,7 +224,7 @@ public class ClinicStateService {
     Map<String, Map<String, Object>> grouped = new LinkedHashMap<>();
     repository.query(
         """
-            SELECT de.id::text id, p.identifier, p.full_name, de.examined_at AT TIME ZONE 'Asia/Manila' examined_at,
+            SELECT de.id::text id, p.id::text patient_id, p.identifier, p.full_name, de.examined_at AT TIME ZONE 'Asia/Manila' examined_at,
                    de.remarks, tf.tooth_number
             FROM dental_examinations de JOIN clinical_visits cv ON cv.id=de.visit_id
             JOIN patients p ON p.id=cv.patient_id
@@ -239,6 +241,8 @@ public class ClinicStateService {
                       ignored -> {
                         Map<String, Object> row = new LinkedHashMap<>();
                         row.put("id", id);
+                        row.put("patientId", rsSafe(rs, "patient_id"));
+                        row.put("identifier", rsSafe(rs, "identifier"));
                         row.put("studentId", value(rsSafe(rs, "identifier")));
                         row.put("name", value(rsSafe(rs, "full_name")));
                         Timestamp at = rsSafeTimestamp(rs, "examined_at");

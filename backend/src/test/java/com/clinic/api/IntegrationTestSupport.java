@@ -29,8 +29,10 @@ public abstract class IntegrationTestSupport {
   @DynamicPropertySource
   static void database(DynamicPropertyRegistry registry) {
     registry.add("spring.datasource.url", TestDatabase::jdbcUrl);
-    registry.add("spring.datasource.username", () -> "postgres");
+    registry.add("spring.datasource.driver-class-name", () -> "org.h2.Driver");
+    registry.add("spring.datasource.username", () -> "sa");
     registry.add("spring.datasource.password", () -> "");
+    registry.add("spring.flyway.locations", () -> "classpath:testdb/migration");
     registry.add("ADMIN_USERNAME", () -> ADMIN);
     registry.add("ADMIN_INITIAL_PASSWORD", () -> ADMIN_INITIAL_PASSWORD);
   }

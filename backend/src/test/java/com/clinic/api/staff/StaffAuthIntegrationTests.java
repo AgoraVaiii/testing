@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.clinic.api.IntegrationTestSupport;
 import com.jayway.jsonpath.JsonPath;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -111,7 +114,8 @@ class StaffAuthIntegrationTests extends IntegrationTestSupport {
     String token = adminToken();
     assertThat(getWithToken("/api/staff/auth/me", token).getResponse().getStatus()).isEqualTo(200);
     jdbc.update(
-        "UPDATE staff_sessions SET expires_at = now() - interval '1 minute' WHERE token_hash = ?",
+        "UPDATE staff_sessions SET expires_at = ? WHERE token_hash = ?",
+        Timestamp.from(Instant.now().minusSeconds(60).truncatedTo(ChronoUnit.SECONDS)),
         StaffSecrets.hashToken(token));
     MvcResult expired = getWithToken("/api/staff/auth/me", token);
     assertThat(expired.getResponse().getStatus()).isEqualTo(401);

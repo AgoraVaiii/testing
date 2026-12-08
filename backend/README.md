@@ -70,9 +70,9 @@ $env:ADMIN_INITIAL_PASSWORD = [System.Net.NetworkCredential]::new("", $secureAdm
 
 ## Tests and local run without Supabase
 
-`.\mvnw.cmd test` starts an embedded PostgreSQL (downloaded once by Maven), applies all migrations, and runs the tests. It does not connect to Supabase.
+`.\mvnw.cmd test` starts an in-process PostgreSQL-compatible H2 database, applies the test schema, and runs the tests. It does not connect to Supabase.
 
-To try the API locally against a throwaway embedded database (data is lost when it stops):
+To try the API locally against a throwaway H2 database (data is lost when it stops):
 
 ```powershell
 $env:ADMIN_USERNAME = "admin"

@@ -6,6 +6,8 @@ import java.util.Map;
 public record ClinicRequestView(
     String id,
     String externalRequestId,
+    String patientId,
+    String identifier,
     String visitorType,
     String name,
     String studentId,

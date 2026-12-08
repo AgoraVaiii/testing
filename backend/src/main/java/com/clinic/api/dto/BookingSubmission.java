@@ -8,6 +8,7 @@ public record BookingSubmission(
     String name,
     String studentId,
     String facultyId,
+    String guestIdentifier,
     String course,
     String year,
     String department,

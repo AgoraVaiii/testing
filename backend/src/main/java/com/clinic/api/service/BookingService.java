@@ -82,22 +82,35 @@ public class BookingService {
 
   private BookingResult saveBooking(BookingSubmission input) {
     String type = input.visitorType().trim().toUpperCase(Locale.ROOT);
-    String identifier =
-        switch (type) {
-          case "STUDENT" -> clean(input.studentId());
-          case "FACULTY" -> "FAC-" + clean(input.facultyId());
-          default -> null;
-        };
     boolean returning = Boolean.TRUE.equals(input.hasVisitedClinic());
+    String identifier;
+    UUID patientId;
 
-    UUID patientId = findPatient(identifier, input.name());
-    if (returning && patientId == null)
-      throw new BookingException("No existing records found in the system.");
-    if (!returning && patientId != null) {
-      throw new BookingException(
-          type.equals("GUEST")
-              ? "Existing record found under this name."
-              : "Existing record found under this name and ID number.");
+    if (type.equals("GUEST")) {
+      if (returning) {
+        identifier = clean(input.guestIdentifier()).toUpperCase(Locale.ROOT);
+        patientId =
+            repository
+                .findReturningGuest(identifier, clean(input.name()))
+                .map(PatientEntity::id)
+                .orElse(null);
+        if (patientId == null)
+          throw new BookingException(
+              "The guest ID and name do not match an existing guest record.");
+      } else {
+        identifier = newGuestIdentifier();
+        patientId = null;
+      }
+    } else {
+      identifier =
+          type.equals("STUDENT")
+              ? clean(input.studentId())
+              : "FAC-" + clean(input.facultyId());
+      patientId = findPatient(identifier, input.name());
+      if (returning && patientId == null)
+        throw new BookingException("No existing records found in the system.");
+      if (!returning && patientId != null)
+        throw new BookingException("Existing record found under this name and ID number.");
     }
 
     Instant submittedAt = Instant.now();
@@ -189,6 +202,8 @@ public class BookingService {
         trackingCode,
         visitorType,
         clean(input.name()),
+        patientId.toString(),
+        identifier,
         clean(input.serviceType()),
         clean(input.concern()),
         "Pending",
@@ -197,6 +212,18 @@ public class BookingService {
 
   private UUID findPatient(String identifier, String fullName) {
     return repository.findPatient(identifier, clean(fullName)).map(PatientEntity::id).orElse(null);
+  }
+
+  private String newGuestIdentifier() {
+    char[] alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
+    for (int attempt = 0; attempt < 20; attempt++) {
+      StringBuilder candidate = new StringBuilder("GST-");
+      for (int i = 0; i < 8; i++)
+        candidate.append(alphabet[RANDOM.nextInt(alphabet.length)]);
+      String identifier = candidate.toString();
+      if (!repository.identifierExists(identifier)) return identifier;
+    }
+    throw new BookingException("Unable to create a unique guest ID. Please try again.");
   }
 
   private String validate(BookingSubmission input) {
@@ -216,6 +243,10 @@ public class BookingService {
       return "Student ID must use the 2-4-3 digit format (for example, 22-1312-451).";
     if (type.equals("FACULTY") && clean(input.facultyId()).isEmpty())
       return "Please provide your faculty ID.";
+    if (type.equals("GUEST")
+        && Boolean.TRUE.equals(input.hasVisitedClinic())
+        && clean(input.guestIdentifier()).isEmpty())
+      return "Please provide your existing guest ID.";
     if (!Boolean.TRUE.equals(input.hasVisitedClinic())) {
       Map<String, String> profile = input.firstVisitProfile();
       if (profile == null

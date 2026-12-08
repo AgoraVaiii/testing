@@ -36,7 +36,7 @@ public class ClinicWorkflowService {
     List<ClinicRequestView> accepted =
         repository.query(
             """
-            SELECT cr.id::text AS id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier,
+            SELECT cr.id::text AS id, p.id::text AS patient_id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier,
                    p.course, p.year_level, p.department, p.guest_relation, cr.service_type,
                    cr.concern, cr.details, cr.submitted_at, a.remarks
             FROM consultation_requests cr
@@ -50,9 +50,10 @@ public class ClinicWorkflowService {
                 mapRequest(
                     rs.getString("id"),
                     rs.getString("tracking_code"),
+                    rs.getString("patient_id"),
+                    rs.getString("identifier"),
                     rs.getString("visitor_type"),
                     rs.getString("full_name"),
-                    rs.getString("identifier"),
                     rs.getString("course"),
                     rs.getString("year_level"),
                     rs.getString("department"),
@@ -213,7 +214,7 @@ public class ClinicWorkflowService {
     List<Map<String, Object>> rows =
         repository.query(
             """
-            SELECT cv.id::text visit_id, p.identifier, p.full_name, p.course, p.year_level, cr.tracking_code,
+            SELECT cv.id::text visit_id, p.id::text patient_id, p.identifier, p.full_name, p.course, p.year_level, cr.tracking_code,
                    cr.concern, cr.service_type, cv.systolic_bp, cv.diastolic_bp, cv.pulse_rate, cv.respiratory_rate,
                    cv.temperature_c, cv.height_cm, cv.weight_kg, cv.symptoms, cv.diagnosis, cv.treatment,
                    cv.clinical_notes, cv.started_at AT TIME ZONE 'Asia/Manila' AS local_start
@@ -226,6 +227,8 @@ public class ClinicWorkflowService {
               Map<String, Object> item = new LinkedHashMap<>();
               item.put("id", rs.getString("visit_id"));
               item.put("visitId", rs.getString("visit_id"));
+              item.put("patientId", rs.getString("patient_id"));
+              item.put("identifier", rs.getString("identifier"));
               item.put("studentId", rs.getString("identifier"));
               item.put("name", rs.getString("full_name"));
               item.put("course", rs.getString("course"));
@@ -340,7 +343,7 @@ public class ClinicWorkflowService {
     List<ClinicRequestView> items =
         repository.query(
             """
-            SELECT cr.id::text id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier, p.course,
+            SELECT cr.id::text id, p.id::text patient_id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier, p.course,
                    p.year_level, p.department, p.guest_relation, cr.service_type, cr.concern, cr.details,
                    cr.submitted_at, cr.decision_reason
             FROM consultation_requests cr JOIN patients p ON p.id=cr.patient_id
@@ -351,9 +354,10 @@ public class ClinicWorkflowService {
                 mapRequest(
                     rs.getString("id"),
                     rs.getString("tracking_code"),
+                    rs.getString("patient_id"),
+                    rs.getString("identifier"),
                     rs.getString("visitor_type"),
                     rs.getString("full_name"),
-                    rs.getString("identifier"),
                     rs.getString("course"),
                     rs.getString("year_level"),
                     rs.getString("department"),
@@ -389,6 +393,8 @@ public class ClinicWorkflowService {
               return new ClinicRequestView(
                   item.id(),
                   item.externalRequestId(),
+                  item.patientId(),
+                  item.identifier(),
                   item.visitorType(),
                   item.name(),
                   item.studentId(),
@@ -409,7 +415,7 @@ public class ClinicWorkflowService {
   private ClinicRequestView findById(UUID id) {
     return repository.queryForObject(
         """
-            SELECT cr.id::text id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier, p.course,
+            SELECT cr.id::text id, p.id::text patient_id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier, p.course,
                    p.year_level, p.department, p.guest_relation, cr.service_type, cr.concern, cr.details,
                    cr.submitted_at, a.remarks
             FROM consultation_requests cr JOIN patients p ON p.id=cr.patient_id JOIN appointments a ON a.request_id=cr.id
@@ -419,9 +425,10 @@ public class ClinicWorkflowService {
             mapRequest(
                 rs.getString("id"),
                 rs.getString("tracking_code"),
+                rs.getString("patient_id"),
+                rs.getString("identifier"),
                 rs.getString("visitor_type"),
                 rs.getString("full_name"),
-                rs.getString("identifier"),
                 rs.getString("course"),
                 rs.getString("year_level"),
                 rs.getString("department"),
@@ -437,9 +444,10 @@ public class ClinicWorkflowService {
   private static ClinicRequestView mapRequest(
       String id,
       String code,
+      String patientId,
+      String identifier,
       String type,
       String name,
-      String identifier,
       String course,
       String year,
       String department,
@@ -454,9 +462,11 @@ public class ClinicWorkflowService {
     return new ClinicRequestView(
         id,
         code,
+        patientId,
+        identifier,
         display,
         name,
-        identifier == null || identifier.isBlank() ? code : identifier,
+        identifier == null ? "" : identifier,
         course == null ? "" : course,
         year == null ? "" : year,
         department == null ? "" : department,

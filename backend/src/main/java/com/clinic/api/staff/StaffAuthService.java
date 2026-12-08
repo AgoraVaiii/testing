@@ -64,7 +64,9 @@ public class StaffAuthService {
     UserRow account = user.get();
     String token = StaffSecrets.newToken();
     Instant expiresAt = Instant.now().plus(SESSION_TTL).truncatedTo(ChronoUnit.SECONDS);
-    repository.update("DELETE FROM staff_sessions WHERE expires_at < now() - interval '7 days'");
+    repository.update(
+        "DELETE FROM staff_sessions WHERE expires_at < ?",
+        Timestamp.from(Instant.now().minus(Duration.ofDays(7))));
     repository.update(
         "INSERT INTO staff_sessions(staff_user_id, token_hash, expires_at) VALUES (?, ?, ?)",
         account.id(),
